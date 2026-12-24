@@ -1,0 +1,13 @@
+﻿update 0.1 - the core system
+
+	-added basic chunk system
+	-infinite world
+	-multithreaded infinite world
+	-basic block system
+	-basic chunk rendering with proper face culling
+	-block breaking and placing
+	-3d cubic chunks system
+	-basic face shading
+	-basic 3d perlin noise
+
+-overall difficulty : 5/10, took 3 days to make
