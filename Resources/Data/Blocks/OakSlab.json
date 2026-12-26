@@ -1,0 +1,7 @@
+﻿{
+  "Name": "Oak Slab",
+
+  "ModelTop": "Slabs/OakSlabModelTop.json",
+  "ModelBottom": "Slabs/OakSlabModelBottom.json",
+  "ModelDouble": "Planks/OakPlanksModel.json"
+}

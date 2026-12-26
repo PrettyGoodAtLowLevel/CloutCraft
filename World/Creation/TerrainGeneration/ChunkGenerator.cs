@@ -1,8 +1,9 @@
-﻿using CloutCraft.Blocks;
+﻿using CloutCraft.Blocks.BlockInfo;
+using CloutCraft.Blocks.BlockStates;
 using CloutCraft.Utils;
 using FastNoiseLiteRef;
 
-namespace CloutCraft.World.Generation
+namespace CloutCraft.World.Creation.TerrainGeneration
 {
     //helper class for generating chunks, currently only generates flat chunks
     public static class ChunkGenerator
@@ -22,14 +23,11 @@ namespace CloutCraft.World.Generation
         //creates chunk blocks using 3d noise
         public static void GenerateChunk(Chunk chunk)
         {
-            const int CHUNK_SIZE = Chunk.CHUNK_SIZE;
+            const int CHUNK_SIZE = Chunk.CHUNK_SIZE;          
 
-            ushort AirID = BlockRegistry.GetBlockID("air");
-            ushort StoneID = BlockRegistry.GetBlockID("stone");
-            ushort DirtID = BlockRegistry.GetBlockID("dirt");
-            ushort GrassBlockID = BlockRegistry.GetBlockID("grass block");
-
-            chunk.blockArray = new byte[CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE];
+            chunk.blockIndices = new ByteBlockStorage(CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE);
+            int airIndex = chunk.palette.GetOrAddIndex(BlockRegistry.GetBlock("air").DefaultState);
+            int stoneIndex = chunk.palette.GetOrAddIndex(BlockRegistry.GetBlock("stone").DefaultState);
 
             for (int x = 0; x < CHUNK_SIZE; x++)
             {
@@ -53,13 +51,14 @@ namespace CloutCraft.World.Generation
                         //0 at minHeight, 1 at maxHeight
                         float heightFactor = (globalY - minHeight) / (maxHeight - minHeight);
                         heightFactor *= 2;
+
                         //positive bias at bottom, negative bias at top
                         float densityBias = VoxelMath.Lerp(1f, -1f, heightFactor);
-
                         float density = noiseValue + densityBias;
-                        int id = density > 0f ? StoneID : AirID;
 
-                        chunk.SetBlockUnsafe(x, y, z, (byte)id);
+                        int index = density > 0f ? stoneIndex : airIndex;
+                        
+                        chunk.SetBlockFast(x, y, z, index);
                     }
                 }
             }

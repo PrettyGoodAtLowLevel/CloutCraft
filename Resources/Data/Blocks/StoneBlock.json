@@ -1,0 +1,5 @@
+{
+  "Name": "stone",
+  "ModelPath": "Natural/StoneBlockModel.json",
+  "IsOpaque": true
+}

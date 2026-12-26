@@ -1,4 +1,4 @@
-﻿namespace CloutCraft.World.Generation
+﻿namespace CloutCraft.World.Creation.Meshing
 {
     //manages uploading chunks into the gpu
     public static class ChunkUploader

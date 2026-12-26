@@ -1,4 +1,5 @@
 ﻿using CloutCraft.Blocks;
+using CloutCraft.Blocks.BlockInfo;
 using CloutCraft.Gameplay;
 using CloutCraft.Rendering;
 using CloutCraft.Rendering.ChunkRendering;
@@ -19,11 +20,13 @@ namespace CloutCraft
     public class Game : GameWindow
     {
         readonly ImGuiController debugUI;
-        readonly Renderer renderer;
+        readonly Renderer renderer;            
+        readonly ChunkManager world; 
+
         readonly Camera camera = new Camera(1920, 1080, new Vector3(0, 70, 0), 12.0f);
         byte currentBlock = 1;
-        public static bool RenderDebugUI = true;
-        public ChunkManager world;
+
+        public static bool RenderDebugUI = true;   
 
         //creates application window with OpenGL context
         public Game(NativeWindowSettings nativeWindowSettings) : base(GameWindowSettings.Default, nativeWindowSettings)
@@ -75,7 +78,7 @@ namespace CloutCraft
             if (CursorState == CursorState.Grabbed)
             {
                 camera.HandleInput(KeyboardState, MouseState);
-                bool hitBlock = RaycastVoxel(camera.transform.WorldPosition, camera.orientation.Forward, 4.0f, (x, y, z) => world.GetBlock(new Vector3d(x, y, z)).GetBlockID() != 0, out VoxelRaycastHit hit);
+                bool hitBlock = RaycastVoxel(camera.transform.WorldPosition, camera.orientation.Forward, 4.0f, (x, y, z) => world.GetBlock(new Vector3d(x, y, z)) != new BlockState(0), out VoxelRaycastHit hit);
 
                 if (currentBlock > BlockRegistry.BlockCount - 1) currentBlock = 1;
                 if (currentBlock < 1) currentBlock = 1;
@@ -87,15 +90,15 @@ namespace CloutCraft
                 {
                     if (hitBlock)
                     {
-                        int airID = BlockRegistry.GetBlockID("air");
-                        world.SetBlock(hit.blockPos, BlockRegistry.GetBlock(airID));
+                        BlockState air = BlockRegistry.GetBlock("air").DefaultState;
+                        world.SetBlock(hit.blockPos, air);
                     }
                 }
                 if (MouseState.IsButtonPressed(MouseButton.Right))
                 {
                     if (hitBlock)
                     {
-                        world.SetBlock(hit.blockPos + hit.faceNormal, BlockRegistry.GetBlock(currentBlock));
+                        BlockRegistry.GetBlock(currentBlock).PlaceBlockState(hit.blockPos, hit.faceNormal, world.GetBlock(hit.blockPos), world);
                     }
                 }
             }

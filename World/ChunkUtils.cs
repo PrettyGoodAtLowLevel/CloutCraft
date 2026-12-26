@@ -106,7 +106,7 @@ namespace CloutCraft.World
         }
 
         //gets a block from the center chunk or its neighbors
-        public Block? GetBlock(int x, int y, int z)
+        public BlockState GetBlock(int x, int y, int z)
         {
             const int CHUNK_SIZE = Chunk.CHUNK_SIZE;
 
@@ -146,9 +146,9 @@ namespace CloutCraft.World
 
             //treat missing or ungenerated chunks as air
             if (chunk == null || !chunk.HasBlocks())
-                return null;
+                return new BlockState(0);
 
-            return chunk.GetBlock(x, y, z);
+            return chunk.GetBlockState(x, y, z);
         }
     }
 }

@@ -39,6 +39,8 @@ namespace CloutCraft.Rendering
         //loops through all chunsk and draws them
         public void Draw(ChunkManager chunks)
         {
+            GL.ClearColor(0.35f, 0.55f, 0.7f, 1);
+
             camera.UpdateMatrix();
             camera.SendToShader(blockShader, "camMatrix");
 

@@ -1,4 +1,5 @@
 ﻿using CloutCraft.Blocks;
+using CloutCraft.Blocks.BlockStates;
 using CloutCraft.Rendering.ChunkRendering;
 using OpenTK.Mathematics;
 
@@ -9,15 +10,21 @@ namespace CloutCraft.World
     {
         public const int CHUNK_SIZE = 16;
 
+        //positioning
         public ChunkCoord chunkPosition;
         public Vector3d chunkMin;
         public Vector3d chunkMax;
         public Vector3i chunkPosInBlocks => new Vector3i(chunkPosition.X * CHUNK_SIZE, chunkPosition.Y * CHUNK_SIZE, chunkPosition.Z * CHUNK_SIZE);
 
-        public byte[] blockArray = new byte[0];
+        //block data
+        public IBlockIndexStorage blockIndices;
+        public BlockPalette palette;
+
+        //mesh data
         public CpuChunkMesh cpuMesh;
         public GpuChunkMesh gpuMesh;
 
+        //state tracking
         public volatile ChunkState state;
         private int stateInt;
         public volatile bool generatingTerrain = false;
@@ -29,46 +36,63 @@ namespace CloutCraft.World
             cpuMesh = new CpuChunkMesh();
             gpuMesh = new GpuChunkMesh();
 
+            palette = new BlockPalette();
+            blockIndices = new ByteBlockStorage(0);
             chunkPosition = coord;
 
             chunkMin = new Vector3d(coord.X * 16, coord.Y * 16, coord.Z * 16);
             chunkMax = chunkMin + new Vector3d(CHUNK_SIZE, CHUNK_SIZE, CHUNK_SIZE);
         }
 
-        //tries to get a block from the chunk, air if none is found
-        public Block GetBlock(int x, int y, int z)
+        //returns the block state at the given coordinates
+        public BlockState GetBlockState(int x, int y, int z)
         {
-            const int INVALID_ID = 0;
-
             if ((x < 0 || x >= CHUNK_SIZE || y < 0 || y >= CHUNK_SIZE || z < 0 || z >= CHUNK_SIZE)
                 || !HasBlocks())
-                return BlockRegistry.GetBlock(INVALID_ID);
+                return new BlockState(0);
 
-            int index = x + (y * CHUNK_SIZE) + (z * CHUNK_SIZE * CHUNK_SIZE);
-            byte blockID = blockArray[index];
-
-            return BlockRegistry.GetBlock(blockID);
+            int index = Flatten(x, y, z);
+            int paletteIndex = blockIndices.Get(index);
+            return palette.GetState(paletteIndex);
         }
 
-        //ties to edit a block from the chunk, returns if not valid to modify
-        public void SetBlock(int x, int y, int z, byte blockID)
+        //sets a block state at the given coordinates, updating light sources and storage as needed
+        public void SetBlock(int x, int y, int z, BlockState state)
         {
             if ((x < 0 || x >= CHUNK_SIZE || y < 0 || y >= CHUNK_SIZE || z < 0 || z >= CHUNK_SIZE)
-            || !HasBlocks())
+                || !HasBlocks())
                 return;
 
-            int index = x + (y * CHUNK_SIZE) + (z * CHUNK_SIZE * CHUNK_SIZE);
-            blockArray[index] = blockID;
+            int index = Flatten(x, y, z);
+            int paletteIndex = palette.GetOrAddIndex(state);
+
+            //auto-upgrade to ushort
+            if (paletteIndex > byte.MaxValue && blockIndices is ByteBlockStorage) UpgradeStorage();
+
+            blockIndices.Set(index, paletteIndex);
         }
 
-        //sets a block in a chunk without checking if chunk has blocks or not
-        public void SetBlockUnsafe(int x, int y, int z, byte blockID)
+        //really quick setblock, (like during density generation)
+        public void SetBlockFast(int x, int y, int z, int paletteIndex)
         {
-            if (x < 0 || x >= CHUNK_SIZE || y < 0 || y >= CHUNK_SIZE || z < 0 || z >= CHUNK_SIZE)
-                return;
+            int index = Flatten(x, y, z);
+            blockIndices.Set(index, paletteIndex);
+        }
 
-            int index = x + (y * CHUNK_SIZE) + (z * CHUNK_SIZE * CHUNK_SIZE);
-            blockArray[index] = blockID;
+        //flattens 3d coordinates to 1d index
+        private static int Flatten(int x, int y, int z)
+        {
+            return x + CHUNK_SIZE * (y + CHUNK_SIZE * z);
+        }
+
+        //change index data to support more block states
+        private void UpgradeStorage()
+        {
+            var oldStorage = (ByteBlockStorage)blockIndices;
+            var newStorage = new UShortBlockStorage(oldStorage.Length);
+
+            for (int i = 0; i < oldStorage.Length; i++) newStorage.Set(i, oldStorage.Get(i));
+            blockIndices = newStorage;
         }
 
         //gets the current state of the chunk

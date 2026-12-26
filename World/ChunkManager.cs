@@ -1,7 +1,8 @@
 ﻿using CloutCraft.Blocks;
 using CloutCraft.Gameplay;
 using CloutCraft.Utils;
-using CloutCraft.World.Generation;
+using CloutCraft.World.Creation.Meshing;
+using CloutCraft.World.Creation.TerrainGeneration;
 using OpenTK.Mathematics;
 using System.Collections.Concurrent;
 
@@ -25,6 +26,7 @@ namespace CloutCraft.World
         public Camera player;
         double reprioritizeTimer = 0.0f;
 
+        //initialize player
         public ChunkManager(Camera player)
         {
             this.player = player;
@@ -270,10 +272,9 @@ namespace CloutCraft.World
         }
 
         //get block state
-        public Block GetBlock(Vector3d pos)
+        public BlockState GetBlock(Vector3d pos)
         {
             const int SIZE = Chunk.CHUNK_SIZE;
-            const int INVALID_ID = 0;
 
             //world to chunk coord
             int chunkX = (int)Math.Floor(pos.X / SIZE);
@@ -281,18 +282,18 @@ namespace CloutCraft.World
             int chunkZ = (int)Math.Floor(pos.Z / SIZE);
             Chunk? chunk = GetChunk(new ChunkCoord(chunkX, chunkY, chunkZ));
 
-            if (chunk == null || !chunk.HasBlocks()) return BlockRegistry.GetBlock(INVALID_ID);
+            if (chunk == null || !chunk.HasBlocks()) return new BlockState(0);
 
             //get local coords
             int lx = Mod((int)Math.Floor(pos.X), SIZE);
             int ly = Mod((int)Math.Floor(pos.Y), SIZE);
             int lz = Mod((int)Math.Floor(pos.Z), SIZE);
 
-            return chunk.GetBlock(lx, ly, lz);
+            return chunk.GetBlockState(lx, ly, lz);
         }
 
         //try set block in a 3D chunk
-        public void SetBlock(Vector3d pos, Block block)
+        public void SetBlock(Vector3d pos, BlockState block)
         {
             const int SIZE = Chunk.CHUNK_SIZE;
 
@@ -310,7 +311,7 @@ namespace CloutCraft.World
             int ly = Mod((int)Math.Floor(pos.Y), SIZE);
             int lz = Mod((int)Math.Floor(pos.Z), SIZE);
 
-            chunk.SetBlock(lx, ly, lz, (byte)block.GetBlockID());
+            chunk.SetBlock(lx, ly, lz, block);
 
             //remesh current chunk
             RemeshChunk(chunk);

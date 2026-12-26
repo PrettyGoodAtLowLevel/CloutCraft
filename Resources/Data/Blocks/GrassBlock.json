@@ -1,0 +1,5 @@
+{
+  "Name": "grass block",
+  "ModelPath": "Natural/GrassBlockModel.json",
+  "IsOpaque": true
+}
