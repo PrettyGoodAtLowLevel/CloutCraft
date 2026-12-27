@@ -1,5 +1,6 @@
 ﻿{
   "Name": "Oak Slab",
+  "PhysicsSolid": true,
 
   "ModelTop": "Slabs/OakSlabModelTop.json",
   "ModelBottom": "Slabs/OakSlabModelBottom.json",

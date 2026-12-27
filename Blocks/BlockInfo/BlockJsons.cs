@@ -1,4 +1,6 @@
-﻿namespace CloutCraft.Blocks.BlockInfo
+﻿using CloutCraft.Utils;
+
+namespace CloutCraft.Blocks.BlockInfo
 {
     //default block json, this is the base for majority of all blocks
     public class BlockJson
@@ -7,6 +9,15 @@
 
         public bool IsOpaque { get; set; }
         public bool IsTranslucent { get; set; }
+
+        public bool DetectsCollision { get; set; }
+        public bool PhysicsSolid { get; set; }
+        public bool Climbable { get; set; }
+        public bool IsFluid { get; set; }
+
+        public float Friction { get; set; } = PhysicsConstants.DEFAULT_FRICTION;
+        public float Bounce { get; set; } = PhysicsConstants.DEFAULT_BOUNCE;
+        public float WallFriction { get; set; } = PhysicsConstants.DEFAULT_WALL_FRICTION;
     }
 
     //extends with a singular model path

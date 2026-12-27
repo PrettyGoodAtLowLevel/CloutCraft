@@ -1,6 +1,6 @@
 ﻿using OpenTK.Mathematics;
 
-namespace CloutCraft.Physics
+namespace CloutCraft.Physics.PhysicsData
 {
     public class Transform
     {

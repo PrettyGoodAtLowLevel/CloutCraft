@@ -1,11 +1,12 @@
-﻿using System.Text.Json;
+﻿using CloutCraft.Utils;
+using System.Text.Json;
 
 namespace CloutCraft.Blocks.Meshing
 {
     //represents block model json format to c#
     public class BlockModel
     {
-        private readonly static string blockModelFilePath = "C:/Users/alial/OneDrive/Desktop/CloutCraft/Resources/BlockModels/";
+        private readonly static string blockModelFilePath = FileConstants.BLOCK_MODEL_PATH;
 
         //not important
         public string Name { get; set; } = "";

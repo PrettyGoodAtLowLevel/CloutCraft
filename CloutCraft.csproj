@@ -21,4 +21,12 @@
     </Reference>
   </ItemGroup>
 
+  <ItemGroup>
+    <Folder Include="Resources\Audio\Ambient\" />
+    <Folder Include="Resources\Audio\Entity\" />
+    <Folder Include="Resources\Audio\Event\" />
+    <Folder Include="Resources\Audio\Menu\" />
+    <Folder Include="Resources\Audio\Player\" />
+  </ItemGroup>
+
 </Project>

@@ -1,4 +1,5 @@
-﻿using OpenTK.Graphics.OpenGL4;
+﻿using CloutCraft.Utils;
+using OpenTK.Graphics.OpenGL4;
 using OpenTK.Mathematics;
 using System.Text;
 
@@ -8,7 +9,7 @@ namespace CloutCraft.Rendering.GpuObjects
     //also allows to set the shader source for the current rendering path, and allows to manipulate currently bound shader uniforms
     public class Shader
     {
-        private readonly static string shadersFilePath = "C:/Users/alial/OneDrive/Desktop/CloutCraft/Resources/Shaders/";
+        private readonly static string shadersFilePath = FileConstants.SHADERS_PATH;
 
         //shader program id
         public int ID { get; private set; }

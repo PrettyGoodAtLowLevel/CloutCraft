@@ -1,5 +1,6 @@
 ﻿using CloutCraft.Blocks;
-using CloutCraft.Gameplay;
+using CloutCraft.Entities;
+using CloutCraft.Physics.PhysicsData;
 using CloutCraft.Utils;
 using CloutCraft.World.Creation.Meshing;
 using CloutCraft.World.Creation.TerrainGeneration;
@@ -23,13 +24,15 @@ namespace CloutCraft.World
         readonly ThreadPoolSystem chunkGenThread = new ThreadPoolSystem(8, "ChunkGenThread");
 
         public ChunkCoord lastPlayerChunk;
-        public Camera player;
+        public Transform player = new();
         double reprioritizeTimer = 0.0f;
 
         //initialize player
-        public ChunkManager(Camera player)
+        public ChunkManager(Transform player)
         {
             this.player = player;
+            lastPlayerChunk = GetPlayerChunk();
+            Generate();
         }
 
         //creates all chunks around the player render distance volume (might change this later)
@@ -256,7 +259,7 @@ namespace CloutCraft.World
         public ChunkCoord GetPlayerChunk()
         {
             const int size = Chunk.CHUNK_SIZE;
-            var pos = player.transform.WorldPosition;
+            var pos = player.WorldPosition;
 
             return new ChunkCoord(
                 (int)Math.Floor(pos.X / size),

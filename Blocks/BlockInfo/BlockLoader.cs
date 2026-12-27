@@ -29,6 +29,15 @@ namespace CloutCraft.Blocks.BlockInfo
             block.SetID(id);
             block.StateContainer = BlockStateExtensions.GenerateStates(block);
 
+            block.detectsCollision = data.DetectsCollision;
+            block.physicsSolid = data.PhysicsSolid;
+            block.isFluid = data.IsFluid;
+            block.climbable = data.Climbable;
+
+            block.friction = data.Friction;
+            block.bounce = data.Bounce;
+            block.wallFriction = data.WallFriction;
+
             BlockRegistry.AddBlockList(block);
             BlockRegistry.AddBlockRegistry(block.GetBlockName(), block);
 

@@ -1,5 +1,14 @@
 {
   "Name": "stone",
   "ModelPath": "Natural/StoneBlockModel.json",
-  "IsOpaque": true
+  "IsOpaque": true,
+  "IsTranslucent": false,
+
+  "DetectsCollision": true,
+  "PhysicsSolid": true,
+  "IsFluid": false,
+
+  "Friction": 10.0,
+  "Bounce": 0.0,
+  "WallFriction": 0.0
 }

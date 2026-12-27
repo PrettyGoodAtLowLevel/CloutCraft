@@ -9,16 +9,17 @@ namespace CloutCraft.Blocks.BlockBehavior
     public class AirBlock : Block
     {
         //empty ctor
-        public AirBlock(string name, BlockShape shape) : base(name, shape)
-        {
-
-        }
+        public AirBlock(string name, BlockShape shape) : base(name, shape) { }
 
         //register THE air block, only one for the engine
         public static AirBlock RegisterAirBlock(string name)
         {
             EmptyBlockShape emptyBlockShape = new EmptyBlockShape()
-            { IsFullOpaqueBlock = false, IsTranslucent = false };
+            { 
+                IsFullOpaqueBlock = false,
+                IsTranslucent = false 
+            };
+
             ushort id = (ushort)BlockRegistry.BlockCount;
             AirBlock block = new AirBlock(name, emptyBlockShape);
 
@@ -28,6 +29,12 @@ namespace CloutCraft.Blocks.BlockBehavior
             BlockRegistry.AddBlockRegistry(block.GetBlockName(), block);
 
             return block;
+        }
+
+        //air can be replaced with other blocks when placing blocks
+        public override bool Replaceable(BlockState blockState)
+        {
+            return true;
         }
     }
 }

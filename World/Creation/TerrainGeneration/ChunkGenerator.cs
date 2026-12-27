@@ -15,8 +15,9 @@ namespace CloutCraft.World.Creation.TerrainGeneration
         static ChunkGenerator()
         {
             noise.SetFrequency(0.005f);
-            noise.SetFractalType(FastNoiseLite.FractalType.FBm);
-            noise.SetFractalOctaves(3);
+            noise.SetFractalType(FastNoiseLite.FractalType.Ridged);
+            noise.SetFractalOctaves(2);
+
             dampingNoise.SetFrequency(0.0025f);
         }
 
@@ -36,7 +37,7 @@ namespace CloutCraft.World.Creation.TerrainGeneration
                     int globalX = chunk.chunkPosInBlocks.X + x;
                     int globalZ = chunk.chunkPosInBlocks.Z + z;
 
-                    float dampNoise = noise.GetNoise(globalX, globalZ);
+                    float dampNoise = dampingNoise.GetNoise(globalX, globalZ);
                     float normalizedDamp = (dampNoise + 1f) / 2f;
 
                     float maxHeight = VoxelMath.Lerp(0, 400, normalizedDamp);

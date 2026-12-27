@@ -1,4 +1,5 @@
 ﻿using CloutCraft.Gameplay;
+using CloutCraft.Gameplay.RenderComponents;
 using CloutCraft.Rendering.GpuObjects;
 using CloutCraft.World;
 using OpenTK.Graphics.OpenGL4;
@@ -9,12 +10,13 @@ namespace CloutCraft.Rendering
     public class Renderer
     {
         Shader blockShader = new Shader();
-        public Camera camera;
+        Shader debugShader = new Shader();
+        public Camera? sceneCamera;
 
         //sets up all rendering stuff
-        public Renderer(Camera camera)
+        public Renderer()
         {
-            this.camera = camera;
+            sceneCamera = Camera.sceneCam;
             ConfigureOpenGL(1920, 1080);
             LoadShaders();
         }
@@ -23,6 +25,7 @@ namespace CloutCraft.Rendering
         public void LoadShaders()
         {
             blockShader.Create("block.vert", "block.frag");
+            debugShader.Create("DebugDrawing/DebugAABB.vert", "DebugDrawing/DebugAABB.frag");
         }
 
         //sets up openGL to work with 3d rendering
@@ -39,24 +42,30 @@ namespace CloutCraft.Rendering
         //loops through all chunsk and draws them
         public void Draw(ChunkManager chunks)
         {
+            if (sceneCamera == null) return;
+            
             GL.ClearColor(0.35f, 0.55f, 0.7f, 1);
 
-            camera.UpdateMatrix();
-            camera.SendToShader(blockShader, "camMatrix");
+            DebugRenderer.Draw(sceneCamera, debugShader, sceneCamera.Transform.WorldPosition + PlayerController.headOffset);
+
+            sceneCamera.UpdateMatrix();
+            sceneCamera.SendToShader(blockShader, "camMatrix");
 
             foreach (var chunk in chunks.allChunks.Values)
             {
                 blockShader.Activate();
-                chunk.gpuMesh.Draw(blockShader, chunk.chunkMin, camera.transform.WorldPosition);
+                chunk.gpuMesh.Draw(blockShader, chunk.chunkMin, sceneCamera.Transform.WorldPosition + PlayerController.headOffset);
             }
         }
 
         //adjusts the screen size to new values
         public void ResizeScene(int width, int height)
         {
+            if (sceneCamera == null) return;
+
             GL.Viewport(0, 0, width, height);
-            camera.screenHeight = height;
-            camera.screenWidth = width;
+            sceneCamera.screenHeight = height;
+            sceneCamera.screenWidth = width;
         }
     }
 }

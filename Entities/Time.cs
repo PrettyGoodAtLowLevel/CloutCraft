@@ -1,6 +1,6 @@
 ﻿using OpenTK.Windowing.Common;
 
-namespace CloutCraft.Utils
+namespace CloutCraft.Entities
 {
     //manages all time since game run or last reset
     public static class Time

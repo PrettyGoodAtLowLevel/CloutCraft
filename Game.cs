@@ -1,6 +1,8 @@
-﻿using CloutCraft.Blocks;
+﻿using CloutCraft.Audio.Core;
 using CloutCraft.Blocks.BlockInfo;
-using CloutCraft.Gameplay;
+using CloutCraft.Entities;
+using CloutCraft.Gameplay.RenderComponents;
+using CloutCraft.Physics.PhysicsData;
 using CloutCraft.Rendering;
 using CloutCraft.Rendering.ChunkRendering;
 using CloutCraft.Utils;
@@ -8,11 +10,9 @@ using CloutCraft.World;
 using ImGuiNET;
 using OpenTK.DearImGui;
 using OpenTK.Graphics.OpenGL4;
-using OpenTK.Mathematics;
 using OpenTK.Windowing.Common;
 using OpenTK.Windowing.Desktop;
 using OpenTK.Windowing.GraphicsLibraryFramework;
-using static CloutCraft.Physics.VoxelPhysics;
 
 namespace CloutCraft
 {
@@ -22,25 +22,25 @@ namespace CloutCraft
         readonly ImGuiController debugUI;
         readonly Renderer renderer;            
         readonly ChunkManager world; 
-
-        readonly Camera camera = new Camera(1920, 1080, new Vector3(0, 70, 0), 12.0f);
-        byte currentBlock = 1;
-
-        public static bool RenderDebugUI = true;   
+        
+        public static bool RenderDebugUI = true;
+        public static bool Escaped = false;
 
         //creates application window with OpenGL context
         public Game(NativeWindowSettings nativeWindowSettings) : base(GameWindowSettings.Default, nativeWindowSettings)
         {
             CursorState = CursorState.Grabbed;
-            BlockTextureManager.LoadAllTextures("C:/Users/alial/OneDrive/Desktop/CloutCraft/Resources/Textures/", debug: false);
+            AudioProvider.Initialize();
+            BlockTextureManager.LoadAllTextures(FileConstants.BLOCK_TEXTURES_PATH, debug: false);
             BlockRegistry.InitBlocks();
+
             Time.Reset();
+            EntityManager.InitPlayer();
+            EntityManager.Start();
 
             debugUI = new ImGuiController(wnd: this);
-            renderer = new Renderer(camera);
-            world = new ChunkManager(camera);
-
-            world.Generate();
+            renderer = new Renderer();
+            world = new ChunkManager(Camera.sceneCam != null ? Camera.sceneCam.Transform: new Transform());
         }
 
         //any non essential load here
@@ -74,46 +74,18 @@ namespace CloutCraft
 
             //update game logic, handle input, etc
             Time.Increment(args);
-
-            if (CursorState == CursorState.Grabbed)
-            {
-                camera.HandleInput(KeyboardState, MouseState);
-                bool hitBlock = RaycastVoxel(camera.transform.WorldPosition, camera.orientation.Forward, 4.0f, (x, y, z) => world.GetBlock(new Vector3d(x, y, z)) != new BlockState(0), out VoxelRaycastHit hit);
-
-                if (currentBlock > BlockRegistry.BlockCount - 1) currentBlock = 1;
-                if (currentBlock < 1) currentBlock = 1;
-
-                if (MouseState.ScrollDelta.Y < 0) currentBlock--;
-                if (MouseState.ScrollDelta.Y > 0) currentBlock++;
-
-                if (MouseState.IsButtonPressed(MouseButton.Left))
-                {
-                    if (hitBlock)
-                    {
-                        BlockState air = BlockRegistry.GetBlock("air").DefaultState;
-                        world.SetBlock(hit.blockPos, air);
-                    }
-                }
-                if (MouseState.IsButtonPressed(MouseButton.Right))
-                {
-                    if (hitBlock)
-                    {
-                        BlockRegistry.GetBlock(currentBlock).PlaceBlockState(hit.blockPos, hit.faceNormal, world.GetBlock(hit.blockPos), world);
-                    }
-                }
-            }
+            using (Profiler.Scope("Fixed Update")) EntityManager.FixedUpdate(world);
+            using (Profiler.Scope("Update")) EntityManager.Update(world, KeyboardState, MouseState);
                 
             debugUI.Update((float)Time.DeltaTime);
             world.Update();
 
-            if (RenderDebugUI)
-                DebugUI.Render(camera, world);
-
-            if (KeyboardState.IsKeyPressed(Keys.F3))
-                RenderDebugUI = !RenderDebugUI;
+            if (RenderDebugUI) DebugUI.Render(world);
+            if (KeyboardState.IsKeyPressed(Keys.F3)) RenderDebugUI = !RenderDebugUI;
 
             if (KeyboardState.IsKeyPressed(Keys.Escape))
             {
+                Escaped = !Escaped;
                 if (CursorState == CursorState.Normal) CursorState = CursorState.Grabbed;
                 else CursorState = CursorState.Normal;
             }
@@ -134,7 +106,9 @@ namespace CloutCraft
             base.OnUnload();
 
             //clean up resources
-            world.DeleteWorld();
+            world.DeleteWorld(); 
+            debugUI.DestroyDeviceObjects();
+            AudioProvider.Dispose();
         }
     }
 }
