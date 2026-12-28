@@ -1,5 +1,7 @@
 ﻿using CloutCraft.Blocks.BlockStates;
 using CloutCraft.Blocks.Meshing;
+using CloutCraft.Utils;
+using OpenTK.Mathematics;
 using System.Text.Json;
 
 namespace CloutCraft.Blocks.BlockInfo
@@ -37,6 +39,12 @@ namespace CloutCraft.Blocks.BlockInfo
             block.friction = data.Friction;
             block.bounce = data.Bounce;
             block.wallFriction = data.WallFriction;
+
+            block.isLightSource = data.IsLightSource;
+            block.blocksLight = data.IsLightOpaque;
+
+            block.blockLightLevel = new Vector3i(data.LightR, data.LightG, data.LightB);
+            block.skyLightAttenuation = data.IsLightOpaque ? LightConstants.MAX_ATTENUATION : data.SkyLightAttenuation;
 
             BlockRegistry.AddBlockList(block);
             BlockRegistry.AddBlockRegistry(block.GetBlockName(), block);

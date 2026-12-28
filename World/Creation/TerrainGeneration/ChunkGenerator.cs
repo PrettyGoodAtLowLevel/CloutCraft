@@ -14,6 +14,10 @@ namespace CloutCraft.World.Creation.TerrainGeneration
         //initalizes noise values
         static ChunkGenerator()
         {
+            int seed = Random.Shared.Next(int.MaxValue);
+            noise.SetSeed(seed);
+            dampingNoise.SetSeed(seed/30);
+
             noise.SetFrequency(0.005f);
             noise.SetFractalType(FastNoiseLite.FractalType.Ridged);
             noise.SetFractalOctaves(2);
@@ -58,11 +62,33 @@ namespace CloutCraft.World.Creation.TerrainGeneration
                         float density = noiseValue + densityBias;
 
                         int index = density > 0f ? stoneIndex : airIndex;
-                        
                         chunk.SetBlockFast(x, y, z, index);
                     }
                 }
             }
+
+            InitLightMap(chunk);
+        }
+
+        //initalizes all lightmap values for the chunk
+        public static void InitLightMap(Chunk chunk)
+        {
+            const int CHUNK_SIZE = Chunk.CHUNK_SIZE;
+
+            //const int sky0 = 0;
+            const ushort sky15 = 0 & 0xF | (0 & 0xF) << 4 | (0 & 0xF) << 8 | (15 & 0xF) << 12;
+
+            chunk.lightMap = new ushort[CHUNK_SIZE * CHUNK_SIZE * CHUNK_SIZE];
+            for (int x = 0; x < CHUNK_SIZE; x++)
+            {
+                for (int z = 0; z < CHUNK_SIZE; z++)
+                {
+                    for (int y = 0; y < CHUNK_SIZE; y++)
+                    {
+                        chunk.lightMap[Chunk.FlattenLocalCoord(x, y, z)] = sky15;
+                    }
+                }
+            }                    
         }
     }
 }

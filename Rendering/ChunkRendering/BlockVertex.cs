@@ -8,7 +8,7 @@ namespace CloutCraft.Rendering.ChunkRendering
     public struct BlockVertex
     {
         //assumes in local chunk coordinates
-        public BlockVertex(Vector3 pos, Vector2 texUV, ushort texID = 0, byte normal = 0)
+        public BlockVertex(Vector3 pos, Vector2 texUV, ushort texID = 0, byte normal = 0, ushort lightValue = 0)
         {
             x = EncodeToShort(pos.X);
             y = EncodeToShort(pos.Y);
@@ -17,6 +17,8 @@ namespace CloutCraft.Rendering.ChunkRendering
             this.texUV = new Vector2h(texUV);
             this.texID = texID;
             this.normal = normal;
+
+            this.lightValue = lightValue;
         }
 
         //byte location = 0
@@ -30,8 +32,11 @@ namespace CloutCraft.Rendering.ChunkRendering
         //byte location = 10
         public ushort texID = 0;
 
-        //byte location 11
+        //byte location 12
         public byte normal;
+
+        //byte location 13
+        public ushort lightValue;
 
         //always updates when adding new vertex properties
         public static int GetSize()

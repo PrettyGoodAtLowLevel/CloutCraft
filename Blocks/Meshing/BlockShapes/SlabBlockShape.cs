@@ -19,9 +19,9 @@ namespace CloutCraft.Blocks.Meshing.BlockShapes
         }
 
         //add slab type mesh
-        public override void AddBlockMesh(Vector3 pos, NeighborBlocks nb, CpuChunkMesh mesh)
+        public override void AddBlockMesh(Vector3 pos, NeighborData nb, CpuChunkMesh mesh)
         {
-            SlabType type = nb.thisState.GetProperty(SlabBlock.SLAB_TYPE);
+            SlabType type = nb.blocks.thisState.GetProperty(SlabBlock.SLAB_TYPE);
 
             switch (type)
             {

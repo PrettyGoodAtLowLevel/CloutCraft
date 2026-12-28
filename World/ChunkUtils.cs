@@ -58,6 +58,7 @@ namespace CloutCraft.World
     {
         Empty,
         Terrain_Set,
+        Lit,
         Mesh_Built,
         Render_Ready,
         Deleted
@@ -75,23 +76,6 @@ namespace CloutCraft.World
         public ChunkSectionNeighbors(Chunk center)
         {
             this.center = center;
-        }
-
-        //checks if the neighbors of a chunk is not null and has all blocks
-        public bool HasAllNeighbors()
-        {
-            if (leftC == null || rightC == null
-            || frontC == null || backC == null
-            || topC == null || bottomC == null)
-            {
-                return false;
-            }
-
-            bool allBlocks = leftC.HasBlocks() && rightC.HasBlocks()
-            && frontC.HasBlocks() && backC.HasBlocks()
-            && topC.HasBlocks() && bottomC.HasBlocks();
-
-            return allBlocks;
         }
 
         //checks if the chunk is modifyable
@@ -149,6 +133,52 @@ namespace CloutCraft.World
                 return new BlockState(0);
 
             return chunk.GetBlockState(x, y, z);
+        }
+
+        //gets lighting data safely from a chunk neighbor
+        public ushort GetLight(int x, int y, int z)
+        {
+            const int CHUNK_SIZE = Chunk.CHUNK_SIZE;
+
+            Chunk? chunk = center;
+
+            //get neighboring chunk if outside center bounds
+            if (x < 0)
+            {
+                chunk = leftC;
+                x += CHUNK_SIZE;
+            }
+            else if (x >= CHUNK_SIZE)
+            {
+                chunk = rightC;
+                x -= CHUNK_SIZE;
+            }
+            else if (y < 0)
+            {
+                chunk = bottomC;
+                y += CHUNK_SIZE;
+            }
+            else if (y >= CHUNK_SIZE)
+            {
+                chunk = topC;
+                y -= CHUNK_SIZE;
+            }
+            else if (z < 0)
+            {
+                chunk = backC;
+                z += CHUNK_SIZE;
+            }
+            else if (z >= CHUNK_SIZE)
+            {
+                chunk = frontC;
+                z -= CHUNK_SIZE;
+            }
+
+            //treat missing or ungenerated chunks as air
+            if (chunk == null || !chunk.HasBlocks())
+                return 0;
+
+            return chunk.GetLight(x, y, z);
         }
     }
 }

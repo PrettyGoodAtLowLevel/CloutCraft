@@ -52,17 +52,18 @@ namespace CloutCraft.Rendering.ChunkRendering
             IntPtr uvOffset = Marshal.OffsetOf<BlockVertex>(nameof(BlockVertex.texUV));
             IntPtr texIDOffset = Marshal.OffsetOf<BlockVertex>(nameof(BlockVertex.texID));
             IntPtr normalOffset = Marshal.OffsetOf<BlockVertex>(nameof(BlockVertex.normal));
+            IntPtr lightOffset = Marshal.OffsetOf<BlockVertex>(nameof(BlockVertex.lightValue));
 
             //x position (2 bytes)
             BlockVAO.LinkAttrib(vbo, 0, 1, VertexAttribPointerType.UnsignedShort, false, stride, xPosOffset);
 
-            //y position (4 bytes full float)
+            //y position (2 bytes)
             BlockVAO.LinkAttrib(vbo, 1, 1, VertexAttribPointerType.UnsignedShort, false, stride, yPosOffset);
 
             //z position (2 bytes)
             BlockVAO.LinkAttrib(vbo, 2, 1, VertexAttribPointerType.UnsignedShort, false, stride, zPosOffset);
 
-            //texUV (vec2h)
+            //texUV (4 bytes)
             BlockVAO.LinkAttrib(vbo, 3, 2, VertexAttribPointerType.HalfFloat, false, stride, uvOffset);
 
             //texID (2 bytes)
@@ -70,6 +71,9 @@ namespace CloutCraft.Rendering.ChunkRendering
 
             //normal (1 byte)
             BlockVAO.LinkAttribInt(vbo, 5, 1, VertexAttribIntegerType.UnsignedByte, stride, normalOffset);
+
+            //light value (2 bytes)
+            BlockVAO.LinkAttribInt(vbo, 6, 1, VertexAttribIntegerType.UnsignedShort, stride, lightOffset);
 
             BlockVAO.Unbind();
             BlockVBO.Unbind();

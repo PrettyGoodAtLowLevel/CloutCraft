@@ -2,6 +2,7 @@
 using CloutCraft.Entities;
 using CloutCraft.Physics.PhysicsData;
 using CloutCraft.Utils;
+using CloutCraft.World.Creation.Lighting;
 using CloutCraft.World.Creation.Meshing;
 using CloutCraft.World.Creation.TerrainGeneration;
 using OpenTK.Mathematics;
@@ -17,11 +18,13 @@ namespace CloutCraft.World
         public int renderHeight = 6; //in chunks
 
         public ChunkWorkQueue terrainGenQueue = new();
+        public ChunkWorkQueue lightingQueue = new();
         public ChunkWorkQueue meshGenQueue = new();
-        public ChunkWorkQueue remeshQueue = new();
         public ChunkWorkQueue gpuUploadQueue = new();
+        public ChunkWorkQueue modificationQueue = new();
         
         readonly ThreadPoolSystem chunkGenThread = new ThreadPoolSystem(8, "ChunkGenThread");
+        readonly ThreadPoolSystem lightingThread = new ThreadPoolSystem(1, "LightThread");
 
         public ChunkCoord lastPlayerChunk;
         public Transform player = new();
@@ -68,9 +71,11 @@ namespace CloutCraft.World
             }
         }
 
+        //deletes all chunks
         public void DeleteWorld()
         {
             chunkGenThread.Dispose();
+            lightingThread.Dispose();
             foreach(var chunk in allChunks.Keys)
             {
                 DeleteChunk(chunk, removeFromMap:false);
@@ -106,8 +111,10 @@ namespace CloutCraft.World
             }
 
             ProcessTerrainGenQueue();
+            ProcessLightingQueue();
             ProcessMeshGenQueue();
             ProcessGPUUploadQueue();
+            ProcessModifications();
         }
 
         //sends available chunks to have their terrain generated on a seperate thread
@@ -131,30 +138,59 @@ namespace CloutCraft.World
                         using (Profiler.Scope("Terrain Generation"))
                         {
                             ChunkGenerator.GenerateChunk(chunk);
-                            chunk.SetState(ChunkState.Terrain_Set);
-
-                            //update neighbors to have new mesh computed
-                            ChunkSectionNeighbors neighbors = GetNeighbors(chunk, coord);
-                            foreach (var neighbor in neighbors.neighbors)
-                            {
-                                if (neighbor == null || neighbor.Deleted()) continue;
-
-                                if (neighbor.HasBlocks())
-                                {
-                                    meshGenQueue.Enqueue(neighbor.chunkPosition, GetPlayerChunk());
-                                }
-                            }
+                            chunk.SetState(ChunkState.Terrain_Set);                           
                         };          
 
                         if (!chunk.Deleted())
-                            meshGenQueue.Enqueue(coord, GetPlayerChunk());
+                            lightingQueue.Enqueue(coord, GetPlayerChunk());
 
                         Interlocked.Exchange(ref chunk.generatingTerrain, false);
                     });
 
                 }
+            }          
+        }
+
+        //sends chunks with block data to have their block lighting algorithm run on them
+        public void ProcessLightingQueue()
+        {
+            const int MAX_SUBMITIONS = 16;
+
+            for (int i = 0; i < MAX_SUBMITIONS && lightingQueue.Count != 0; i++)
+            {
+                if (lightingQueue.TryDequeue(out ChunkCoord coord))
+                {
+                    Chunk? chunk = GetChunk(coord);
+                    if (chunk == null) continue;
+                    if (chunk.Deleted()) continue;
+                    if (!chunk.HasBlocks()) continue;
+
+                    //wait if chunk is already being processed
+                    if (chunk.Working())
+                    {
+                        lightingQueue.Enqueue(coord, GetPlayerChunk());
+                        continue;
+                    }
+
+                    Interlocked.Exchange(ref chunk.lighting, true);
+
+                    lightingThread.Submit(() => {
+
+                        using (Profiler.Scope("Block Lighting"))
+                        {
+                            VoxelLightingEngine.LightChunk(chunk, this);
+                            chunk.SetState(ChunkState.Lit);
+
+                            //update neighbors to have new mesh computed
+                            meshGenQueue.Enqueue(coord, GetPlayerChunk());
+                            UpdateNeighbors(chunk.chunkPosition);
+                        };
+
+                        Interlocked.Exchange(ref chunk.lighting, false);
+                    });
+
+                }
             }
-            
         }
 
         //sends available chunks to have their mesh generated on a seperate thread
@@ -169,7 +205,7 @@ namespace CloutCraft.World
                     Chunk? chunk = GetChunk(coord);
                     if (chunk == null) continue;
                     if (chunk.Deleted()) continue;
-                    if (!chunk.HasBlocks()) continue;
+                    if (!chunk.Lit()) continue;
 
                     //wait if chunk is already being processed
                     if (chunk.Working())
@@ -224,6 +260,17 @@ namespace CloutCraft.World
             }
         }
 
+        //gets all available modifiable chunks and remeshes them
+        public void ProcessModifications()
+        {
+            while(modificationQueue.TryDequeue(out ChunkCoord coord))
+            {
+                Chunk? chunk = GetChunk(coord);
+                if (chunk == null || !chunk.Remeshable()) continue;
+                RemeshChunk(chunk);
+            }
+        }
+
         //sends a chunk to be generated through various stages
         public void GenerateChunk(ChunkCoord coord)
         {
@@ -246,8 +293,8 @@ namespace CloutCraft.World
 
             //remove queued work belonging to this chunk
             terrainGenQueue.Remove(coord);
+            lightingQueue.Remove(coord);
             meshGenQueue.Remove(coord);
-            remeshQueue.Remove(coord);
             gpuUploadQueue.Remove(coord);
 
             chunk.gpuMesh.Delete(); //clear up vram (no gpu garbage collector)       
@@ -296,7 +343,7 @@ namespace CloutCraft.World
         }
 
         //try set block in a 3D chunk
-        public void SetBlock(Vector3d pos, BlockState block)
+        public void SetBlock(Vector3d pos, BlockState state)
         {
             const int SIZE = Chunk.CHUNK_SIZE;
 
@@ -314,29 +361,27 @@ namespace CloutCraft.World
             int ly = Mod((int)Math.Floor(pos.Y), SIZE);
             int lz = Mod((int)Math.Floor(pos.Z), SIZE);
 
-            chunk.SetBlock(lx, ly, lz, block);
+            BlockState prev = chunk.GetBlockState(lx, ly, lz);
+            chunk.SetBlockState(lx, ly, lz, state);
+
+            if (prev.IsLightSource) VoxelLightingEngine.RemoveBlockLight(this, chunk, (Vector3i)pos);        
+            if (!state.LightPassable) VoxelLightingEngine.RemoveBlockLight(this, chunk, (Vector3i)pos);
+            else if (!prev.LightPassable) VoxelLightingEngine.RemoveLightBlocker(this, (Vector3i)pos);
+
+            if (state.IsLightSource) VoxelLightingEngine.AddBlockLight(this, chunk, state, (Vector3i)pos);
 
             //remesh current chunk
-            RemeshChunk(chunk);
+            QueueRemesh(chunk.chunkPosition);
 
             //remesh neighboring chunks if block is on an edge
-            if (lx == SIZE - 1)
-                RemeshChunk(GetChunk(new ChunkCoord(chunkX + 1, chunkY, chunkZ)));
+            if (lx == SIZE - 1) QueueRemesh(new ChunkCoord(chunkX + 1, chunkY, chunkZ));
+            if (lx == 0) QueueRemesh(new ChunkCoord(chunkX - 1, chunkY, chunkZ));
 
-            if (lx == 0)
-                RemeshChunk(GetChunk(new ChunkCoord(chunkX - 1, chunkY, chunkZ)));
+            if (ly == SIZE - 1) QueueRemesh(new ChunkCoord(chunkX, chunkY + 1, chunkZ));
+            if (ly == 0) QueueRemesh(new ChunkCoord(chunkX, chunkY - 1, chunkZ));
 
-            if (ly == SIZE - 1)
-                RemeshChunk(GetChunk(new ChunkCoord(chunkX, chunkY + 1, chunkZ)));
-
-            if (ly == 0)
-                RemeshChunk(GetChunk(new ChunkCoord(chunkX, chunkY - 1, chunkZ)));
-
-            if (lz == SIZE - 1)
-                RemeshChunk(GetChunk(new ChunkCoord(chunkX, chunkY, chunkZ + 1)));
-
-            if (lz == 0)
-                RemeshChunk(GetChunk(new ChunkCoord(chunkX, chunkY, chunkZ - 1)));
+            if (lz == SIZE - 1) QueueRemesh(new ChunkCoord(chunkX, chunkY, chunkZ + 1));
+            if (lz == 0) QueueRemesh(new ChunkCoord(chunkX, chunkY, chunkZ - 1));
         }
 
         //tries to remesh a 3D chunk
@@ -367,16 +412,42 @@ namespace CloutCraft.World
             return neighbors;
         }
 
+        //update neighbors after chunk lit
+        public void UpdateNeighbors(ChunkCoord coord)
+        {
+            for(int x = -1; x <= 1; x++)
+            {
+                for (int y = -1; y <= 1; y++)
+                {
+                    for (int z = -1; z <= 1; z++)
+                    {
+                        ChunkCoord neighborCoord = new ChunkCoord(coord.X + x, coord.Y + y, coord.Z + z);
+
+                        Chunk? chunk = GetChunk(neighborCoord);
+                        if (chunk == null || chunk.Deleted()) continue;
+
+                        if (chunk.Lit()) meshGenQueue.Enqueue(neighborCoord, GetPlayerChunk());
+                    }
+                }
+            }
+        }
+
+        //sends a chunk to be remeshed when modified by the player
+        public void QueueRemesh(ChunkCoord coord)
+        {
+            modificationQueue.Enqueue(coord, GetPlayerChunk());
+        }
+
         //organizes the queues to be favored towards the chunk the player is in
         private void ReprioritizeQueues(ChunkCoord playerChunk)
         {
             terrainGenQueue.Reprioritize(playerChunk);
+            lightingQueue.Reprioritize(playerChunk);
             meshGenQueue.Reprioritize(playerChunk);
-            remeshQueue.Reprioritize(playerChunk);
             gpuUploadQueue.Reprioritize(playerChunk);
         }
         
-        //math helpers
+        //math helper
         private static int Mod(int a, int b)
         {
             return (a % b + b) % b;

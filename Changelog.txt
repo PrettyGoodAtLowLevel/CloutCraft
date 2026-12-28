@@ -1,4 +1,4 @@
-﻿update 0.1 - the core system
+﻿Update 0.1 - the core engine
 
 	-added basic chunk system
 	-infinite world
@@ -10,4 +10,48 @@
 	-basic face shading
 	-basic 3d perlin noise
 
--overall difficulty : 5/10, took 3 days to make
+-overall difficulty : 5/10, took 2 days to make
+
+
+Update 0.2 - blockstates
+
+	-added in json configs for block models
+	-loaded json configs in game
+	-convert json cuboids to raw vertex data
+	-added custom face culling based on json models
+	-chunk meshing now supports custom cuboid based block models
+
+	-added in blockstates
+	-swapped world to use blockstates rather than just block
+	-added helpers to encode and decode block state data into 16 bits
+	-built abstraction around blockstates
+	-added custom block registry and block json configs
+
+-overall difficulty : 5/10, mainly porting stuff over
+
+
+Update 0.3 - ecs
+
+	-added in entity system into game
+	-added in basic entity manager to help track entities
+	-moved game layer code to entity system
+
+	-ported over physics engine from old engine to new 3d chunks engine
+	-ported over debug rendering from old engine to new 3d chunks engine
+	-ported over audio engine along with making it work at large coordinate scales
+
+-overall difficulty : 6/10, ran into really annoying off by one bugs when porting lots of stuff over
+
+
+Update 0.4 - lighting (for now block lighting as skylighting is extremely difficult with cubic chunks)
+	
+	-added lighting interface to block system
+	-added light values to chunk
+	-made mesher read light values when meshing
+	-added colored lights support to block shader
+	-ported over propagation algorithm
+	-made placing, breaking, revealing, and covering lights work
+	-made lighting a chunk generation stage
+	-handeled chunk borders when it came to lighting
+
+-overall difficulty : 6/10, annoying bugs and more low level system work, but still a lot of porting rather than making new things

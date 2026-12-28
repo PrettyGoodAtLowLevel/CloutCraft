@@ -29,6 +29,9 @@ namespace CloutCraft.Blocks.BlockInfo
             DefaultBlock.RegisterDefaultBlock(fileName: "DirtBlock.json");
             DefaultBlock.RegisterDefaultBlock(fileName: "GrassBlock.json");
             SlabBlock.RegisterSlabBlock(fileName: "OakSlab.json");
+            DefaultBlock.RegisterDefaultBlock(fileName: "LapizBlock.json");
+            DefaultBlock.RegisterDefaultBlock(fileName: "EmeraldBlock.json");
+            DefaultBlock.RegisterDefaultBlock(fileName: "RedstoneBlock.json");
         }
     }
 }

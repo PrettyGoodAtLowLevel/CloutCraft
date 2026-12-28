@@ -43,6 +43,13 @@ namespace CloutCraft.Blocks
         public T GetProperty<T>(IBlockProperty<T> property) => property.Decode(MetaData);
         public bool SameBlock(BlockState block) => BlockID == block.BlockID;
 
+        //lighting
+        public bool IsLightSource => GetBlock.IsLightSource(this);
+        public bool LightPassable => GetBlock.IsLightPassable(this);
+        public Vector3i LightLevel => GetBlock.GetLightSourceLevel(this);
+        public int SkyLightAttenuation => GetBlock.GetSkyLightAttenuation(this);
+        public bool AOSolid => GetBlock.AOSolid(this);
+
         //physics
         public bool Replaceable => GetBlock.Replaceable(this);
         public bool DetectsCollision => GetBlock.DetectsCollision(this);

@@ -16,9 +16,10 @@ namespace CloutCraft.World
         public Vector3d chunkMax;
         public Vector3i chunkPosInBlocks => new Vector3i(chunkPosition.X * CHUNK_SIZE, chunkPosition.Y * CHUNK_SIZE, chunkPosition.Z * CHUNK_SIZE);
 
-        //block data
+        //block and light data
         public IBlockIndexStorage blockIndices;
         public BlockPalette palette;
+        public ushort[] lightMap = new ushort[0];
 
         //mesh data
         public CpuChunkMesh cpuMesh;
@@ -28,6 +29,7 @@ namespace CloutCraft.World
         public volatile ChunkState state;
         private int stateInt;
         public volatile bool generatingTerrain = false;
+        public volatile bool lighting = false;
         public volatile bool generatingMesh = false;
 
         //creates chunk and initializes stuff
@@ -47,23 +49,43 @@ namespace CloutCraft.World
         //returns the block state at the given coordinates
         public BlockState GetBlockState(int x, int y, int z)
         {
-            if ((x < 0 || x >= CHUNK_SIZE || y < 0 || y >= CHUNK_SIZE || z < 0 || z >= CHUNK_SIZE)
-                || !HasBlocks())
-                return new BlockState(0);
+            if (!PosValid(x, y, z) || !HasBlocks()) return new BlockState(0);
 
-            int index = Flatten(x, y, z);
+            int index = FlattenLocalCoord(x, y, z);
+            int paletteIndex = blockIndices.Get(index);
+            return palette.GetState(paletteIndex);
+        }
+
+        //allows to get a block state before chunk is fully generated
+        public BlockState GetBlockStateUnsafe(int x, int y, int z)
+        {
+            if (!PosValid(x, y, z)) return new BlockState(0);
+
+            int index = FlattenLocalCoord(x, y, z);
             int paletteIndex = blockIndices.Get(index);
             return palette.GetState(paletteIndex);
         }
 
         //sets a block state at the given coordinates, updating light sources and storage as needed
-        public void SetBlock(int x, int y, int z, BlockState state)
+        public void SetBlockState(int x, int y, int z, BlockState state)
         {
-            if ((x < 0 || x >= CHUNK_SIZE || y < 0 || y >= CHUNK_SIZE || z < 0 || z >= CHUNK_SIZE)
-                || !HasBlocks())
-                return;
+            if (!PosValid(x, y, z) || !HasBlocks()) return;
 
-            int index = Flatten(x, y, z);
+            int index = FlattenLocalCoord(x, y, z);
+            int paletteIndex = palette.GetOrAddIndex(state);
+
+            //auto-upgrade to ushort
+            if (paletteIndex > byte.MaxValue && blockIndices is ByteBlockStorage) UpgradeStorage();
+
+            blockIndices.Set(index, paletteIndex);
+        }
+
+        //allows to modify the blockstate of a chunk before full generation
+        public void SetBlockStateUnsafe(int x, int y, int z, BlockState state)
+        {
+            if (!PosValid(x,y,z)) return;
+
+            int index = FlattenLocalCoord(x, y, z);
             int paletteIndex = palette.GetOrAddIndex(state);
 
             //auto-upgrade to ushort
@@ -75,12 +97,51 @@ namespace CloutCraft.World
         //really quick setblock, (like during density generation)
         public void SetBlockFast(int x, int y, int z, int paletteIndex)
         {
-            int index = Flatten(x, y, z);
+            int index = FlattenLocalCoord(x, y, z);
             blockIndices.Set(index, paletteIndex);
         }
 
+        //gets the light value for a block, returns 0 if chunk is not fully generated or position is invalid
+        public ushort GetLight(int x, int y, int z)
+        {
+            if (HasBlocks() == false || !PosValid(x, y, z)) return 0;
+            return lightMap[FlattenLocalCoord(x,y,z)];
+        }    
+
+        //sets the block light value for a block, preserving the skylight values
+        public void SetBlockLight(int x, int y, int z, Vector3i value)
+        {
+            if (HasBlocks() == false || !PosValid(x, y, z)) return;
+
+            //preserve the upper 4 bits for skylight
+            ushort current = lightMap[FlattenLocalCoord(x, y, z)];
+            ushort preserved = (ushort)(current & 0xF000);
+
+            //pack blocklight into the lower 12 bits
+            ushort packed = (ushort)(value.X & 0xF |
+            (value.Y & 0xF) << 4 | (value.Z & 0xF) << 8);
+
+            lightMap[FlattenLocalCoord(x, y, z)] = (ushort)(preserved | packed);
+        }
+
+        //sets the skylight value for a block, preserving the block light values
+        public void SetSkyLight(int x, int y, int z, int value, bool notSafe = false)
+        {
+            if ((HasBlocks() == false && !notSafe) || !PosValid(x, y, z)) return;
+
+            //read the current light value
+            ushort current = lightMap[FlattenLocalCoord(x, y, z)];
+
+            //rreserve the lower 12 bits of block lights
+            ushort preservedBlockLight = (ushort)(current & 0x0FFF);
+            ushort newSkyLight = (ushort)((value & 0xF) << 12);
+
+            //combine preserved block light with new sky light
+            lightMap[FlattenLocalCoord(x, y, z)] = (ushort)(preservedBlockLight | newSkyLight);
+        }
+
         //flattens 3d coordinates to 1d index
-        private static int Flatten(int x, int y, int z)
+        public static int FlattenLocalCoord(int x, int y, int z)
         {
             return x + CHUNK_SIZE * (y + CHUNK_SIZE * z);
         }
@@ -115,6 +176,12 @@ namespace CloutCraft.World
             return state != ChunkState.Empty && state != ChunkState.Deleted;
         }
 
+        //checks if the block lighting algorithm has run on this chunk
+        public bool Lit()
+        {
+            return state != ChunkState.Empty && state != ChunkState.Deleted && state != ChunkState.Terrain_Set;
+        }
+
         //checks if the chunk has a mesh or not
         public bool HasMesh()
         {
@@ -124,7 +191,7 @@ namespace CloutCraft.World
         //checks if the chunk is currently running an operation
         public bool Working()
         {
-            return generatingTerrain || generatingMesh;
+            return generatingTerrain || generatingMesh || lighting;
         }
 
         //checks if the chunk is deleted or not
@@ -138,5 +205,14 @@ namespace CloutCraft.World
         {
             return state == ChunkState.Render_Ready;
         }
+
+        //helpers
+        public static bool PosValid(int x, int y, int z)
+        {
+            return x >= 0 && x < CHUNK_SIZE
+            && z >= 0 && z < CHUNK_SIZE
+            && y >= 0 && y < CHUNK_SIZE;
+        }
+
     }
 }

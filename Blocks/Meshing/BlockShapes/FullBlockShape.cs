@@ -15,7 +15,7 @@ namespace CloutCraft.Blocks.Meshing.BlockShapes
         }
 
         //just build a full cube block, nothing crazy
-        public override void AddBlockMesh(Vector3 pos, NeighborBlocks nb, CpuChunkMesh mesh)
+        public override void AddBlockMesh(Vector3 pos, NeighborData nb, CpuChunkMesh mesh)
         {
             BlockMeshBuilder.BuildFromCachedModel(cachedModel, pos, nb, mesh);
         }

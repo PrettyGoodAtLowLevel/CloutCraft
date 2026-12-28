@@ -30,6 +30,16 @@ namespace CloutCraft.Blocks
         public float wallFriction = 0.0f;
         public float bounce = 0.0f;
 
+        //lighting
+        public bool isLightSource = false;
+        public bool blocksLight = false;
+        public Vector3i blockLightLevel = Vector3i.Zero;
+        public int skyLightAttenuation = 15;
+
+        //globals
+        public static readonly BlockState AIR;
+        static Block() { AIR = new BlockState(0); }
+
         //default constructor
         public Block(string name, BlockShape shape)
         {
@@ -57,6 +67,13 @@ namespace CloutCraft.Blocks
         public bool HasProperty(IBlockProperty prop) => PropertyLookup.ContainsKey(prop);
         public virtual CollisionShape GetPredictedCollisionShape(Vector3 globalPos, Vector3 hitNormal, BlockState thisBlock, ChunkManager world)
         { return DefaultState.GetCollisionShape(); }
+
+        //lighting
+        public virtual bool IsLightSource(BlockState state) => isLightSource;
+        public virtual bool IsLightPassable(BlockState state) => !blocksLight;
+        public virtual Vector3i GetLightSourceLevel(BlockState state) => blockLightLevel;
+        public virtual int GetSkyLightAttenuation(BlockState state) => skyLightAttenuation;
+        public virtual bool AOSolid(BlockState state) => false;
 
         //physics
         public virtual bool DetectsCollision(BlockState state) => detectsCollision; //detects collisions

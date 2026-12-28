@@ -18,6 +18,14 @@ namespace CloutCraft.Blocks.BlockInfo
         public float Friction { get; set; } = PhysicsConstants.DEFAULT_FRICTION;
         public float Bounce { get; set; } = PhysicsConstants.DEFAULT_BOUNCE;
         public float WallFriction { get; set; } = PhysicsConstants.DEFAULT_WALL_FRICTION;
+
+        public int LightR { get; set; }
+        public int LightG { get; set; }
+        public int LightB { get; set; }
+        public int SkyLightAttenuation { get; set; }
+
+        public bool IsLightSource { get; set; }
+        public bool IsLightOpaque { get; set; }
     }
 
     //extends with a singular model path

@@ -16,9 +16,9 @@ namespace CloutCraft.Blocks.Meshing.BlockShapes
         }
 
         //add x shaped cross quad mesh data to chunk
-        public override void AddBlockMesh(Vector3 pos, NeighborBlocks nb, CpuChunkMesh mesh)
+        public override void AddBlockMesh(Vector3 pos, NeighborData nb, CpuChunkMesh mesh)
         {
-            BlockMeshBuilder.BuildXBlock(pos, (ushort)Tex, mesh);
+            BlockMeshBuilder.BuildXBlock(pos, (ushort)Tex, mesh, nb.lights.thisLight);
         }
     }
 }

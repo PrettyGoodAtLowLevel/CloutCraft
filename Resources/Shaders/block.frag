@@ -6,6 +6,8 @@
 in vec2 TexCoords;
 in vec3 FragPos;
 flat in uint normalIndex;
+in vec3 lightColor;
+in float skyLight;
 
 //texture id coming from vertex shader
 flat in uint TextureID;
@@ -18,18 +20,28 @@ layout(std430, binding = 0) readonly buffer TextureBuffer
 {
 	sampler2D textures[];
 };
+uniform vec3 skyColor = vec3(0.35f, 0.55f, 0.7f);
 
 //normal based lighting values, btm, top, frnt, bck, rght, lft
 const float FACE_LIGHT[6] = float[6](0.60, 1.00, 0.78, 0.78, 0.72, 0.72);
 
 void main()
 {
-    //sample texture
     vec4 texColor = texture(textures[TextureID], TexCoords);
-    float normalColor = FACE_LIGHT[normalIndex];
 
-    if(texColor.a < 0.01) discard; //skip fully transparent   
+    if(texColor.a < 0.1) discard;
 
-    texColor *= normalColor;
-    FragColor = vec4(texColor.xyz, texColor.a);
+    //lighting
+    vec3 skyLighting = pow(skyLight,2.0) * skyColor;
+    vec3 blockLighting = pow(lightColor, vec3(2.0)) * 2.0;
+    vec3 lightFinal = max(blockLighting, skyLighting);
+
+    //face lighting
+    lightFinal *= FACE_LIGHT[normalIndex];
+
+    //ambient
+    vec3 ambient = vec3(0.02);
+    vec3 litColor = texColor.rgb * (lightFinal + ambient);
+
+    FragColor = vec4(litColor, texColor.a);
 }

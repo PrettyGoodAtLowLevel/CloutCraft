@@ -6,11 +6,14 @@ layout(location = 2) in float aZPos; //short mapped to float
 layout(location = 3) in vec2 aUV;
 layout(location = 4) in uint aTexID;
 layout(location = 5) in uint aNormal;
+layout(location = 6) in int aLighting;
 
 //output variables to frag shader
 out vec2 TexCoords;
 flat out uint TextureID;
 flat out uint normalIndex;
+out vec3 lightColor;
+out float skyLight;
 
 //positioning and transformations
 uniform mat4 camMatrix;
@@ -31,8 +34,17 @@ void main()
     vec4 worldPos = model * vec4(aPos, 1.0);  
     gl_Position = camMatrix * worldPos;
 
+    //lighting decode
+    int L = int(aLighting);
+    float lightR = ((L >> 0) & 0xF) / 15.0;
+    float lightG = ((L >> 4) & 0xF) / 15.0;
+    float lightB = ((L >> 8) & 0xF) / 15.0;
+    float lightS = ((L >> 12) & 0xF) / 15.0;
+
     //upload attributes to frag shader
     TexCoords = aUV;
     TextureID = aTexID;
     normalIndex = aNormal;
+    lightColor = vec3(lightR, lightG, lightB);
+    skyLight = lightS;
 }

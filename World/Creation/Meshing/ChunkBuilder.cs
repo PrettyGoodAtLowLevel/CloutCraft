@@ -42,21 +42,22 @@ namespace CloutCraft.World.Creation.Meshing
             Block block = state.GetBlock;
 
             //get neighbor blocks
-            NeighborBlocks nb = GetNeighborsSafe(pos, nc);
+            NeighborData nb = GetNeighborsSafe(pos, nc);
 
             //if surrounding blocks are all full solid cubes, and the current block is also full solid, then skip meshing entirely
-            if (nb.top.BlockShape.IsFullOpaqueBlock && nb.bottom.BlockShape.IsFullOpaqueBlock
-            && nb.front.BlockShape.IsFullOpaqueBlock && nb.back.BlockShape.IsFullOpaqueBlock &&
-            nb.left.BlockShape.IsFullOpaqueBlock && nb.right.BlockShape.IsFullOpaqueBlock
+            if (nb.blocks.top.BlockShape.IsFullOpaqueBlock && nb.blocks.bottom.BlockShape.IsFullOpaqueBlock
+            && nb.blocks.front.BlockShape.IsFullOpaqueBlock && nb.blocks.back.BlockShape.IsFullOpaqueBlock &&
+            nb.blocks.left.BlockShape.IsFullOpaqueBlock && nb.blocks.right.BlockShape.IsFullOpaqueBlock
             && block.BlockShape.IsFullOpaqueBlock) return;
 
             block.BlockShape.AddBlockMesh(meshPos, nb, chunk.cpuMesh);
         }
 
         //get all neighbor blocks in a safe fashion
-        public static NeighborBlocks GetNeighborsSafe(Vector3i pos, ChunkSectionNeighbors nc)
+        public static NeighborData GetNeighborsSafe(Vector3i pos, ChunkSectionNeighbors nc)
         {
-            NeighborBlocks nb = new();
+            NeighborData nb = new();
+
             int x = pos.X;
             int y = pos.Y;
             int z = pos.Z;
@@ -64,14 +65,26 @@ namespace CloutCraft.World.Creation.Meshing
             //helper to get neighbor block safely
             BlockState N(int ox, int oy, int oz) => nc.GetBlock(x + ox, y + oy, z + oz);
 
-            //top face + top corners
-            nb.thisState = N(0, 0, 0);
-            nb.top = N(0, +1, 0);
-            nb.bottom = N(0, -1, 0);
-            nb.front = N(0, 0, +1);
-            nb.back = N(0, 0, -1);
-            nb.right = N(1, 0, 0);
-            nb.left = N(-1, 0, 0);
+            //helper to get neighbor lights safely
+            ushort L(int ox, int oy, int oz) => nc.GetLight(x + ox, y + oy, z + oz);
+
+            //get blockstates
+            nb.blocks.thisState = N(0, 0, 0);
+            nb.blocks.top = N(0, +1, 0);
+            nb.blocks.bottom = N(0, -1, 0);
+            nb.blocks.front = N(0, 0, +1);
+            nb.blocks.back = N(0, 0, -1);
+            nb.blocks.right = N(1, 0, 0);
+            nb.blocks.left = N(-1, 0, 0);
+
+            //gets lights
+            nb.lights.thisLight = L(0, 0, 0);
+            nb.lights.top = L(0, +1, 0);
+            nb.lights.bottom = L(0, -1, 0);
+            nb.lights.front = L(0, 0, +1);
+            nb.lights.back = L(0, 0, -1);
+            nb.lights.right = L(1, 0, 0);
+            nb.lights.left = L(-1, 0, 0);
 
             return nb;
         }

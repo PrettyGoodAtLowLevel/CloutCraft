@@ -31,9 +31,21 @@ namespace CloutCraft.Blocks.Meshing
     }
 
     //tightly packed neighbor block state data
+    public struct NeighborData
+    {
+        public NeighborBlocks blocks;
+        public NeighborLights lights;
+    }
+
     public struct NeighborBlocks
     {
         public BlockState thisState, bottom, top, front, back, right, left;
+    }
+
+    //tightly packed neighbor light values
+    public struct NeighborLights
+    {
+        public ushort thisLight, bottom, top, front, back, right, left;
     }
 
     public class BlockShape
@@ -42,7 +54,7 @@ namespace CloutCraft.Blocks.Meshing
         public bool IsTranslucent { get; set; } = false;
 
         //how does this block shape get added to the world based on state
-        public virtual void AddBlockMesh(Vector3 pos, NeighborBlocks nb, CpuChunkMesh mesh) { }
+        public virtual void AddBlockMesh(Vector3 pos, NeighborData nb, CpuChunkMesh mesh) { }
 
         //gets the face type from a specified block state
         public virtual FaceType GetBlockFace(CubeFaces faceSide, BlockState currentState) { return FaceType.FULLBLOCK; }

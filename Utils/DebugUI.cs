@@ -43,6 +43,7 @@ namespace CloutCraft.Utils
                 ImGui.Text($"World Update: {Profiler.GetProfileEntry("World Update").AverageMs:F2} ms");
 
                 ImGui.Text($"Average Terrain Generation Time: {Profiler.GetProfileEntry("Terrain Generation").AverageMs:F2} ms");
+                ImGui.Text($"Average Block Lighting Time: {Profiler.GetProfileEntry("Block Lighting").AverageMs:F2} ms");
                 ImGui.Text($"Average Mesh Gen Time: {Profiler.GetProfileEntry("Mesh Generation").AverageMs:F2} ms");
                 ImGui.Text($"Average GPU Upload TIme: {Profiler.GetProfileEntry("Gpu Upload").AverageMs:F2} ms");
                 ImGui.EndTabItem();
@@ -123,7 +124,7 @@ namespace CloutCraft.Utils
                 ImGui.Text($"Total Chunks: {world.allChunks.Count}");
                 ImGui.Text($"Terrain Gen Queue: {world.terrainGenQueue.Count}");
                 ImGui.Text($"Mesh Gen Queue: {world.meshGenQueue.Count}");
-                ImGui.Text($"Remesh Queue: {world.remeshQueue.Count}");
+                ImGui.Text($"Light Queue: {world.lightingQueue.Count}");
                 ImGui.Text($"GPU Upload Queue: {world.gpuUploadQueue.Count}");
 
                 ChunkCoord coord = world.GetPlayerChunk();
