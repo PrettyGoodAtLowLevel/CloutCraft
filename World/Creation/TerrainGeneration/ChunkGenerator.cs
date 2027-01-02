@@ -62,6 +62,7 @@ namespace CloutCraft.World.Creation.TerrainGeneration
                         float density = noiseValue + densityBias;
 
                         int index = density > 0f ? stoneIndex : airIndex;
+                        if (index == stoneIndex) chunk.isAllAir = false;
                         chunk.SetBlockFast(x, y, z, index);
                     }
                 }

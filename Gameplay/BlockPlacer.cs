@@ -95,17 +95,21 @@ namespace CloutCraft.Gameplay
                 if (entCounter >= 500) return;
 
                 entCounter++;
-                Entity physicsOBJ = EntityManager.AddEntity("physicsOBJ" + entCounter);
-                physicsOBJ.Transform.localPosition = Transform.WorldPosition;
-                PhysicsObj rb = physicsOBJ.AddComponent<PhysicsObj>();
+                Entity testEntity = EntityManager.AddEntity("physicsOBJ" + entCounter);
+                testEntity.Transform.localPosition = Transform.WorldPosition;
+                PhysicsObj rb = testEntity.AddComponent<PhysicsObj>();
 
-                rb.boundsMin = new(-0.3, -0.9, -0.3);
-                rb.boundsMax = new(0.3, 0.9, 0.3);
+                rb.boundsMin = new(-0.3, 0, -0.3);
+                rb.boundsMax = new(0.3, 1.8, 0.3);
 
-                DebugWireBox box = physicsOBJ.AddComponent<DebugWireBox>();
-                box.min = new(-0.3f, -0.9f, -0.3f);
-                box.max = new(0.3f, 0.9f, 0.3f);
+                DebugWireBox box = testEntity.AddComponent<DebugWireBox>();
+                box.min = new(-0.3f, 0f, -0.3f);
+                box.max = new(0.3f, 1.8f, 0.3f);
                 box.SetUpRenderBox(color: new(1, 0, 0));
+
+                EntityRender render = testEntity.AddComponent<EntityRender>();
+                render.LoadModel("cloveModel.json", "Wither_Skeleten");
+                testEntity.AddComponent<ZombieAnimation>();
 
                 rb.AddImpulse(Transform.Forward.Normalized() * throwForce);
             }

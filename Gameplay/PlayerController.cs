@@ -86,12 +86,6 @@ namespace CloutCraft.Gameplay
 
             rb.airStepHeight = airStepHeight;
             rb.groundStepHeight = stepHeight;
-
-            //debug box
-            DebugWireBox box = Entity.AddComponent<DebugWireBox>();
-            box.min = new(-playerWidth / 2, -playerHeight / 2, -playerWidth / 2);
-            box.max = new(playerWidth / 2, playerHeight / 2, playerWidth / 2);
-            box.SetUpRenderBox(color: new(1, 1, 1));
         }
 
         //manage speed, input, and look direction of player
@@ -247,7 +241,7 @@ namespace CloutCraft.Gameplay
         void CrouchInput(KeyboardState kb, PhysicsObj rb, ChunkManager world)
         {
             if (kb.IsKeyDown(Keys.LeftShift) && !crouching && !flying) Crouch(rb);
-            else if (!kb.IsKeyDown(Keys.LeftShift) && crouching || flying) TryUncrouch(rb, world);
+            else if (!kb.IsKeyDown(Keys.LeftShift) && crouching || flying && crouching) TryUncrouch(rb, world);
         }
 
         //changes aabb size of player
@@ -261,12 +255,6 @@ namespace CloutCraft.Gameplay
 
             headOffset = crouchHeadOffset;
             rb.headOffset = crouchHeadOffset;
-
-            //update debug box
-            DebugWireBox box = Entity.AddComponent<DebugWireBox>();
-            box.min = new(-playerWidth / 2, -playerHeight / 2, -playerWidth / 2);
-            box.max = new(playerWidth / 2, playerCrouchHeight / 2, playerWidth / 2);
-            box.SetUpRenderBox(color: new(1, 1, 1));
         }
 
         //tries to unchange aabb size if room available
@@ -291,12 +279,6 @@ namespace CloutCraft.Gameplay
 
             headOffset = normalHeadOffset;
             rb.headOffset = normalHeadOffset;
-
-            //update debug box
-            DebugWireBox box = Entity.AddComponent<DebugWireBox>();
-            box.min = new(-playerWidth / 2, -playerHeight / 2, -playerWidth / 2);
-            box.max = new(playerWidth / 2, playerHeight / 2, playerWidth / 2);
-            box.SetUpRenderBox(color: new(1, 1, 1));
         }
     }
 }

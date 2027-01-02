@@ -14,6 +14,7 @@ namespace CloutCraft.World.Creation.Meshing
             const int CHUNK_SIZE = Chunk.CHUNK_SIZE;
 
             chunk.cpuMesh.ClearMesh();
+            if (chunk.isAllAir) return;
 
             for (int z = 0; z < CHUNK_SIZE; z++)
             {

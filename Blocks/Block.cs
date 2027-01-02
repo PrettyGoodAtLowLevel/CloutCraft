@@ -52,6 +52,9 @@ namespace CloutCraft.Blocks
         public string GetBlockName() => name;
         public ushort GetBlockID() => ID;
         public void SetID(ushort id) => ID = id;
+        public virtual bool RequiresRandomTicks => false;
+        public virtual bool HasBlockEntity => false;
+        public virtual BlockEntity CreateBlockEntity(BlockState state, Vector3i globalPosition) { throw new InvalidOperationException(); }
 
         //world and player interactions
         public virtual void OnInteract(Vector3i pos, ChunkManager world, BlockState state) { }

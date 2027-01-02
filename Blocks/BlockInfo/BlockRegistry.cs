@@ -32,6 +32,7 @@ namespace CloutCraft.Blocks.BlockInfo
             DefaultBlock.RegisterDefaultBlock(fileName: "LapizBlock.json");
             DefaultBlock.RegisterDefaultBlock(fileName: "EmeraldBlock.json");
             DefaultBlock.RegisterDefaultBlock(fileName: "RedstoneBlock.json");
+            ChestBlock.RegisterChestBlock(fileName: "ChestBlock.json");
         }
     }
 }

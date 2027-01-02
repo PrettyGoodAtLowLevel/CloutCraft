@@ -5,6 +5,7 @@ using CloutCraft.Gameplay.RenderComponents;
 using CloutCraft.Physics.PhysicsData;
 using CloutCraft.Rendering;
 using CloutCraft.Rendering.ChunkRendering;
+using CloutCraft.Rendering.EntityRendering.ModelLoading;
 using CloutCraft.Utils;
 using CloutCraft.World;
 using ImGuiNET;
@@ -32,6 +33,7 @@ namespace CloutCraft
             CursorState = CursorState.Grabbed;
             AudioProvider.Initialize();
             BlockTextureManager.LoadAllTextures(FileConstants.BLOCK_TEXTURES_PATH, debug: false);
+            EntityTextureManager.LoadAllTextures(FileConstants.ENTITY_TEXTURES_PATH);
             BlockRegistry.InitBlocks();
 
             Time.Reset();
@@ -57,7 +59,7 @@ namespace CloutCraft
             //render the game scene
             GL.Clear(ClearBufferMask.ColorBufferBit | ClearBufferMask.DepthBufferBit);
 
-            renderer.Draw(world);
+            using (Profiler.Scope("Rendering")) renderer.Draw(world);
 
             ImGuiIOPtr io = ImGui.GetIO();
             io.ConfigFlags |= ImGuiConfigFlags.ViewportsEnable;

@@ -2,6 +2,7 @@
 using CloutCraft.Gameplay;
 using CloutCraft.Physics.PhysicsData;
 using CloutCraft.Physics.System;
+using CloutCraft.Rendering;
 using CloutCraft.World;
 using ImGuiNET;
 using OpenTK.Mathematics;
@@ -12,11 +13,19 @@ namespace CloutCraft.Utils
     public static class DebugUI
     {
         static bool slowmo = false;
+        static int currentFPS = 0;
+        static double currentTime = 0.0;
 
         //renders the entire debugUI
         public static void Render(ChunkManager chunkManager)
         {
             ImGui.Begin("Debug UI");
+            currentTime += Time.DeltaTime;
+            if (currentTime > 1.0f)
+            {
+                currentFPS = (int)(1 / Time.DeltaTime);
+                currentTime = 0.0;
+            }
 
             if (ImGui.BeginTabBar("Engine Debug"))
             {
@@ -37,10 +46,18 @@ namespace CloutCraft.Utils
         {
             if (ImGui.BeginTabItem("Performance"))
             {
-                ImGui.Text($"FPS {(int)(1 / Time.DeltaTime)}");
-                ImGui.Text($"ECS Update Time: {Profiler.GetProfileEntry("Update").AverageMs:F2} ms");
-                ImGui.Text($"Fixed Update Time: {Profiler.GetProfileEntry("Fixed Update").AverageMs:F2} ms");
-                ImGui.Text($"World Update: {Profiler.GetProfileEntry("World Update").AverageMs:F2} ms");
+                ImGui.Text($"FPS {currentFPS}");
+                ImGui.Text($"Render Time: {Profiler.GetProfileEntry("Rendering").LastMs:F2} ms");
+                ImGui.Text($"ECS Update Time: {Profiler.GetProfileEntry("Update").LastMs:F2} ms");
+                ImGui.Text($"Fixed Update Time: {Profiler.GetProfileEntry("Fixed Update").LastMs:F2} ms");
+                ImGui.Text($"World Update: {Profiler.GetProfileEntry("World Update").LastMs:F2} ms");
+
+                ImGui.Separator();
+
+                ImGui.Text($"Visible Entities: {Renderer.visibleEntities.Count}");
+                ImGui.Text($"Visible Chunks: {Renderer.visibleChunks.Count}");
+
+                ImGui.Separator();
 
                 ImGui.Text($"Average Terrain Generation Time: {Profiler.GetProfileEntry("Terrain Generation").AverageMs:F2} ms");
                 ImGui.Text($"Average Block Lighting Time: {Profiler.GetProfileEntry("Block Lighting").AverageMs:F2} ms");
@@ -122,10 +139,12 @@ namespace CloutCraft.Utils
             if (ImGui.BeginTabItem("Chunk Debug"))
             {
                 ImGui.Text($"Total Chunks: {world.allChunks.Count}");
+                ImGui.Text($"Total Regions: {world.RegionMap.Count}");
                 ImGui.Text($"Terrain Gen Queue: {world.terrainGenQueue.Count}");
                 ImGui.Text($"Mesh Gen Queue: {world.meshGenQueue.Count}");
                 ImGui.Text($"Light Queue: {world.lightingQueue.Count}");
                 ImGui.Text($"GPU Upload Queue: {world.gpuUploadQueue.Count}");
+                ImGui.Text($"Pending Unload Scans: {world.unloadIterators.Count}");
 
                 ChunkCoord coord = world.GetPlayerChunk();
                 Chunk? chunk = world.GetChunk(coord);
@@ -139,6 +158,8 @@ namespace CloutCraft.Utils
                     ImGui.Text($"Chunk Coord: {coord}");
                     ImGui.Text($"State: {chunk.GetState()}");
                     ImGui.Text($"Currently Generating: {chunk.Working()}");
+                    ImGui.Text($"Placed Unique Blocks: {chunk.palette.Count}");
+                    ImGui.Text($"Block Entities: {chunk.BlockEntities.Count}");
                 }
                 ImGui.EndTabItem();
             }

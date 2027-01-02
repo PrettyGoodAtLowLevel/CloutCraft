@@ -1,5 +1,6 @@
 ﻿using CloutCraft.Entities;
 using CloutCraft.Physics.PhysicsData;
+using CloutCraft.Rendering;
 using CloutCraft.Rendering.GpuObjects;
 using OpenTK.Mathematics;
 
@@ -20,6 +21,12 @@ namespace CloutCraft.Gameplay.RenderComponents
         private float FarPlane = 1000f;
       
         public static Camera? sceneCam;
+
+        //get frustum of camera
+        public FrustumCulling.FrustumPlane[] GetFrustum()
+        {
+            return FrustumCulling.ExtractFrustumPlanes(cameraMatrix);
+        }
 
         //sets the global scene camera as this reference, realistcally, only one camera should exist
         public override void OnStart()

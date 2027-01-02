@@ -28,6 +28,7 @@ namespace CloutCraft.Blocks
         //internal block data
         public string Name => GetBlock.GetBlockName();
         public Block GetBlock => BlockRegistry.GetBlock(BlockID);
+        public bool HasBlockEntity => GetBlock.HasBlockEntity;
         public BlockShape BlockShape => GetBlock.BlockShape;
 
         //interatcions

@@ -87,6 +87,7 @@ namespace CloutCraft.Entities
         public T? GetComponent<T>() where T : Component
         {
             foreach (var component in Components) if (component is T t) return t;
+            foreach(var component in pendingAdd) if (component is T t) return t;
             return null;
         }
 

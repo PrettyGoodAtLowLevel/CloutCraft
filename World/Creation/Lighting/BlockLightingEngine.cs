@@ -132,7 +132,7 @@ namespace CloutCraft.World.Creation.Lighting
                     Chunk? chunk = world.GetChunk(new ChunkCoord(cx, cy, cz));
                     if (chunk == null || !chunk.HasBlocks() || chunk.Deleted())
                         continue; //dont propagate if chunk doesnt have block data                
-
+                    
                     //convert to chunk-local coordinates
                     int lx = VoxelMath.ModPow2(wx, CHUNK_SIZE);
                     int ly = VoxelMath.ModPow2(wy, CHUNK_SIZE);

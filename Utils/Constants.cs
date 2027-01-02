@@ -77,5 +77,8 @@ namespace CloutCraft.Utils
 
         public const string BLOCK_MODEL_PATH = DEFAULT_PATH + "BlockModels/";      
         public const string BLOCK_TEXTURES_PATH = TEXTURES_PATH + "BlockTextures/";
+
+        public const string ENTITY_MODEL_PATH = DEFAULT_PATH + "EntityModels/";
+        public const string ENTITY_TEXTURES_PATH = TEXTURES_PATH + "Mc Skins/";
     }
 }

@@ -11,7 +11,7 @@ namespace CloutCraft.Rendering.ChunkRendering
         public void Create() => ID = GL.GenVertexArray();
 
         //float attribute (vec2/vec3...)
-        public static void LinkAttrib(BlockVBO vbo, int layout, int numComponents, VertexAttribPointerType type, bool normalize, int stride, IntPtr offset)
+        public static void LinkAttrib(ChunkMeshBuffer vbo, int layout, int numComponents, VertexAttribPointerType type, bool normalize, int stride, IntPtr offset)
         {
             vbo.Bind();
             //use the IntPtr overload so offset is interpreted as a byte offset, not a pointer value accidentally.
@@ -21,7 +21,7 @@ namespace CloutCraft.Rendering.ChunkRendering
         }
 
         //integer attribute
-        public static void LinkAttribInt(BlockVBO vbo, int layout, int numComponents, VertexAttribIntegerType type, int stride, IntPtr offset)
+        public static void LinkAttribInt(ChunkMeshBuffer vbo, int layout, int numComponents, VertexAttribIntegerType type, int stride, IntPtr offset)
         {
             vbo.Bind();
             GL.VertexAttribIPointer(layout, numComponents, type, stride, offset);

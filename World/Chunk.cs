@@ -1,6 +1,8 @@
 ﻿using CloutCraft.Blocks;
 using CloutCraft.Blocks.BlockStates;
 using CloutCraft.Rendering.ChunkRendering;
+using CloutCraft.Rendering.GpuObjects;
+using CloutCraft.Utils;
 using OpenTK.Mathematics;
 
 namespace CloutCraft.World
@@ -20,10 +22,12 @@ namespace CloutCraft.World
         public IBlockIndexStorage blockIndices;
         public BlockPalette palette;
         public ushort[] lightMap = new ushort[0];
+        public readonly Dictionary<int, BlockEntity> BlockEntities = [];
 
         //mesh data
         public CpuChunkMesh cpuMesh;
-        public GpuChunkMesh gpuMesh;
+        public GPUMeshHandle SolidHandle;
+        public int buildCount = 0;
 
         //state tracking
         public volatile ChunkState state;
@@ -31,18 +35,18 @@ namespace CloutCraft.World
         public volatile bool generatingTerrain = false;
         public volatile bool lighting = false;
         public volatile bool generatingMesh = false;
+        public volatile bool isAllAir = true;
 
         //creates chunk and initializes stuff
         public Chunk(ChunkCoord coord)
         {
             cpuMesh = new CpuChunkMesh();
-            gpuMesh = new GpuChunkMesh();
 
             palette = new BlockPalette();
             blockIndices = new ByteBlockStorage(0);
             chunkPosition = coord;
 
-            chunkMin = new Vector3d(coord.X * 16, coord.Y * 16, coord.Z * 16);
+            chunkMin = new Vector3d(coord.X * CHUNK_SIZE, coord.Y * CHUNK_SIZE, coord.Z * CHUNK_SIZE);
             chunkMax = chunkMin + new Vector3d(CHUNK_SIZE, CHUNK_SIZE, CHUNK_SIZE);
         }
 
@@ -64,6 +68,46 @@ namespace CloutCraft.World
             int index = FlattenLocalCoord(x, y, z);
             int paletteIndex = blockIndices.Get(index);
             return palette.GetState(paletteIndex);
+        }
+
+        //sets a block and entity, really slow, avoid in hot paths
+        public void SetBlock(Vector3i localPos, BlockState newState)
+        {
+            BlockState oldState = GetBlockState(localPos.X, localPos.Y, localPos.Z);
+            int localBlockEntIndex = VoxelMath.ToBlockEntityIndex(localPos.X, localPos.Y, localPos.Z);
+
+            //remove old entity if needed
+            if (oldState.HasBlockEntity) RemoveBlockEntity(localBlockEntIndex);
+
+            //set the actual voxel
+            SetBlockState(localPos.X, localPos.Y, localPos.Z, newState);
+
+            //create new entity if needed
+            if (newState.HasBlockEntity)
+            {
+                BlockEntity entity = newState.GetBlock.CreateBlockEntity(newState, chunkPosInBlocks + localPos);
+                AddBlockEntity(localBlockEntIndex, entity);
+            }
+        }
+
+        //sets blocks and entity without checking for validity, really slow, avoid in hot paths
+        public void SetBlockUnsafe(Vector3i localPos, BlockState newState)
+        {
+            BlockState oldState = GetBlockState(localPos.X, localPos.Y, localPos.Z);
+            int localBlockEntIndex = VoxelMath.ToBlockEntityIndex(localPos.X, localPos.Y, localPos.Z);
+
+            //remove old entity if needed
+            if (oldState.HasBlockEntity) RemoveBlockEntity(localBlockEntIndex);
+
+            //set the actual voxel
+            SetBlockStateUnsafe(localPos.X, localPos.Y, localPos.Z, newState);
+
+            //create new entity if needed
+            if (newState.HasBlockEntity)
+            {
+                BlockEntity entity = newState.GetBlock.CreateBlockEntity(newState, chunkPosInBlocks + localPos);
+                AddBlockEntity(localBlockEntIndex, entity);
+            }
         }
 
         //sets a block state at the given coordinates, updating light sources and storage as needed
@@ -99,6 +143,24 @@ namespace CloutCraft.World
         {
             int index = FlattenLocalCoord(x, y, z);
             blockIndices.Set(index, paletteIndex);
+        }
+
+        //tries to get a block entity from the chunk, returns false if not found
+        public bool TryGetBlockEntity(int localIndex, out BlockEntity? entity)
+        {
+            return BlockEntities.TryGetValue(localIndex, out entity);
+        }
+
+        //adds a block entity to the chunk
+        public void AddBlockEntity(int localIndex, BlockEntity entity)
+        {
+            BlockEntities.TryAdd(localIndex, entity);
+        }
+
+        //removes a block entity from the chunk
+        public void RemoveBlockEntity(int localIndex)
+        {
+            BlockEntities.Remove(localIndex);
         }
 
         //gets the light value for a block, returns 0 if chunk is not fully generated or position is invalid
@@ -156,12 +218,7 @@ namespace CloutCraft.World
             blockIndices = newStorage;
         }
 
-        //gets the current state of the chunk
-        public ChunkState GetState()
-        {
-            return state;
-        }
-
+        
         //atomically modifies the state of the chunk, ignores if chunk is deleted
         public void SetState(ChunkState state)
         {
@@ -170,41 +227,14 @@ namespace CloutCraft.World
             this.state = (ChunkState)Volatile.Read(ref stateInt);
         }
 
-        //checks if the chunk has blocks or not
-        public bool HasBlocks()
-        {
-            return state != ChunkState.Empty && state != ChunkState.Deleted;
-        }
-
-        //checks if the block lighting algorithm has run on this chunk
-        public bool Lit()
-        {
-            return state != ChunkState.Empty && state != ChunkState.Deleted && state != ChunkState.Terrain_Set;
-        }
-
-        //checks if the chunk has a mesh or not
-        public bool HasMesh()
-        {
-            return state == ChunkState.Mesh_Built || state == ChunkState.Render_Ready;
-        }
-
-        //checks if the chunk is currently running an operation
-        public bool Working()
-        {
-            return generatingTerrain || generatingMesh || lighting;
-        }
-
-        //checks if the chunk is deleted or not
-        public bool Deleted()
-        {
-            return state == ChunkState.Deleted;
-        }
-
-        //checks if a chunk can currently be modified from player
-        public bool Remeshable()
-        {
-            return state == ChunkState.Render_Ready;
-        }
+        //gets the current state of the chunk
+        public ChunkState GetState() => state;
+        public bool HasBlocks() => state != ChunkState.Empty && state != ChunkState.Deleted;
+        public bool Lit() => state != ChunkState.Empty && state != ChunkState.Deleted && state != ChunkState.Terrain_Set;
+        public bool HasMesh() => state == ChunkState.Mesh_Built || state == ChunkState.Render_Ready;
+        public bool Working() => generatingTerrain || generatingMesh || lighting;      
+        public bool Deleted() => state == ChunkState.Deleted;
+        public bool Remeshable() => state == ChunkState.Render_Ready;      
 
         //helpers
         public static bool PosValid(int x, int y, int z)

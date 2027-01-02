@@ -79,7 +79,6 @@ namespace CloutCraft.World.Creation.Meshing
             mesh.AddChunkMeshData(new BlockVertex(pos + p1, new Vector2(u1, v0), texID, (byte)face, light));
             mesh.AddChunkMeshData(new BlockVertex(pos + p2, new Vector2(u1, v1), texID, (byte)face, light));
             mesh.AddChunkMeshData(new BlockVertex(pos + p3, new Vector2(u0, v1), texID, (byte)face, light));
-            mesh.AddQuadIndices();
         }
 
         //x shaped blocks are hard to represent in cuboids so this is a sole helper method for adding them
@@ -120,7 +119,6 @@ namespace CloutCraft.World.Creation.Meshing
 
             mesh.AddChunkMeshData(new BlockVertex(pos + v3,
             new Vector2(0, 1), texID, (byte)CubeFaces.FRONT, light));
-            mesh.AddQuadIndices();
         }
     }
 }
